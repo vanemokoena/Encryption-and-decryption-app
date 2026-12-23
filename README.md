@@ -1,66 +1,17 @@
-﻿# Encryption-and-decryption-app
+# 🔐 Encryption and Decryption App
 
+A Python and Tkinter app that encrypts text with a password you choose.
 
-This is a beginner-friendly Python GUI application built with tkinter that allows users to encrypt and decrypt text using Base64 encoding. The app uses a hardcoded secret key (0000) to simulate password-protected encryption and decryption.
+## Run it
+```bash
+pip install -r requirements.txt
+python EncryptionApp.py
+```
 
-🧩 Features
-🔒 Encrypt text using Base64 encoding
+## How it protects text
+- AES-256-GCM, which also detects if the encrypted text was changed
+- The key is derived from your password with PBKDF2-SHA256 (600,000 iterations)
+- A new random salt and nonce for every message
+- No password is stored in the code
 
-🔓 Decrypt encoded messages back to the original text
-
-🧼 Reset button to clear all inputs
-
-🖥️ Simple, user-friendly GUI
-
-🗝️ Password protection to simulate secure access (default: 0000)
-
-🚀 How It Works
-Enter your message in the text box.
-
-Input the secret password (0000).
-
-Click ENCRYPT to encode the message.
-
-Click DECRYPT to decode a Base64 message back to the original text.
-
-Use the RESET button to clear the fields.
-
-❗ Incorrect or empty passwords will prompt error messages.
-
-🖼️ Screenshots
- (EncryptionApp.py, and Encryption output.png).
-
-🛠️ Technologies Used
-Python 3.x
-
-Tkinter (GUI Library)
-
-Base64 (Python Standard Library)
-
-🔧 How to Run
-Ensure you have Python installed.
-
-Save the script to a .py file.
-
-Place an image named keys.png in the same directory for the app icon.
-
-Run the script:
-
-bash
-Copy
-Edit
-python pctapp.py
-🗝️ Default Password
-The encryption and decryption functions require the password: 0000
-
-📦 Future Improvements
-Dynamic password support
-
-Advanced encryption (e.g., AES)
-
-Save/load encrypted messages
-
-Dark/light themes
-
-📄 License
-This project is for educational purposes and comes with no warranty.
+This is a learning project and has not been security audited. Its strength depends on your password, and a forgotten password cannot be recovered.

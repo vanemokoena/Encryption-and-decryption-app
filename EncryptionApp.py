@@ -1,97 +1,76 @@
-from tkinter import *
-from tkinter import messagebox
+"""Password-based text encryption with AES-256-GCM."""
 import base64
+import hashlib
 import os
+from tkinter import END, WORD, Button, Entry, Label, PhotoImage, StringVar, Text, Tk, messagebox
 
-def decrypt():
-    password=code.get()
+from cryptography.exceptions import InvalidTag
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
-    if password=="0000":
-        screen2=Toplevel(screen)
-        screen2.title("decryption")
-        screen2.geometry("400x200")
-        screen2.configure(bg="#00bd56")
+ITERATIONS = 600_000
+MIN_PASSWORD = 8
 
-        message=text1.get(1.0,END)
-        decode_message=message.encode("ascii")
-        base64_bytes=base64.b64decode(decode_message)
-        decrypt=base64_bytes.decode("ascii")
 
-        Label(screen2,text="DECRYPT",font="arial",fg="white",bg="#00bd56").place(x=10,y=0)
-        text2=Text(screen2,font="Rpbote 10",bg="white",relief=GROOVE,wrap=WORD,bd=0)
-        text2.place(x=10,y=40,width=380,height=150)
+def derive_key(password, salt):
+    return hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, ITERATIONS, 32)
 
-        text2.insert(END,decrypt)
 
-    elif password=="":
-        messagebox.showerror("encryption","Input Password")
+def encrypt_text(message, password):
+    salt, nonce = os.urandom(16), os.urandom(12)
+    sealed = AESGCM(derive_key(password, salt)).encrypt(nonce, message.encode("utf-8"), None)
+    return base64.b64encode(salt + nonce + sealed).decode("ascii")
 
-    elif password !="0000":
-        messagebox.showerror("encryption","Invalid password")
 
-def encrypt():
-    password=code.get()
+def decrypt_text(token, password):
+    data = base64.b64decode(token.strip(), validate=True)
+    salt, nonce, sealed = data[:16], data[16:28], data[28:]
+    return AESGCM(derive_key(password, salt)).decrypt(nonce, sealed, None).decode("utf-8")
 
-    if password=="0000":
-        screen1=Toplevel(screen)
-        screen1.title("encryption")
-        screen1.geometry("400x200")
-        screen1.configure(bg="#ed3833")
 
-        message=text1.get(1.0,END)
-        encode_message=message.encode("ascii")
-        base64_bytes=base64.b64encode(encode_message)
-        encrypt=base64_bytes.decode("ascii")
+def run(action):
+    message = box.get("1.0", "end-1c")
+    password = code.get()
+    if not message or not password:
+        messagebox.showerror("Missing input", "Enter a message and a password.")
+        return
+    if action is encrypt_text and len(password) < MIN_PASSWORD:
+        messagebox.showerror("Weak password", f"Use at least {MIN_PASSWORD} characters.")
+        return
+    try:
+        result = action(message, password)
+    except (ValueError, InvalidTag):
+        messagebox.showerror("Failed", "Wrong password, or the text was changed or is not valid.")
+        return
+    output.delete("1.0", END)
+    output.insert(END, result)
 
-        Label(screen1,text="ENCRYPT",font="arial",fg="white",bg="#ed3833").place(x=10,y=0)
-        text2=Text(screen1,font="Rpbote 10",bg="white",relief=GROOVE,wrap=WORD,bd=0)
-        text2.place(x=10,y=40,width=380,height=150)
 
-        text2.insert(END,encrypt)
+def reset():
+    code.set("")
+    box.delete("1.0", END)
+    output.delete("1.0", END)
 
-    elif password=="":
-        messagebox.showerror("encryption","Input Password")
 
-    elif password !="0000":
-        messagebox.showerror("encryption","Invalid password")
-        
-    
-   
-                     
-    
-def main_screen():
-
-    global screen
-    global code
-    global text1
-
-    screen=Tk()
-    screen.geometry("375x398")
-
-    #icon
-    image_icon=PhotoImage(file="keys.png")
-    screen.iconphoto(False,image_icon)
+if __name__ == "__main__":
+    screen = Tk()
     screen.title("PctApp")
+    screen.geometry("375x510")
+    icon = os.path.join(os.path.dirname(os.path.abspath(__file__)), "keys.png")
+    if os.path.exists(icon):
+        screen.iconphoto(False, PhotoImage(file=icon))
 
-    def reset():
-        code.set("")
-        text1.delete(1.0,END)
-        
-
-    Label(text="Enter text for encryption and decryption",fg="black",font=("calbri",13)).place(x=10,y=10)
-    text1=Text(font="Robote 20",bg="white",relief=GROOVE,wrap=WORD,bd=0)
-    text1.place(x=10,y=50,width=355,height=100)
-
-    Label(text="Enter secret key for encryption and decryption",fg="black",font=("calibri",13)).place(x=10,y=170)
-
-    code=StringVar()
-    Entry(textvariable=code,width=19,bd=0,font=("arial",25),show="*").place(x=10,y=200)
-
-    Button(text="ENCRYPT",height="2",width=23,bg="#ed3833",fg="white",bd=0,command=encrypt).place(x=10,y=250)
-    Button(text="DECRYPT",height="2",width=23,bg="#00BD56",fg="white",bd=0,command=decrypt).place(x=200,y=250)
-    Button(text="RESET",height="2",width="50",bg="#1089ff",fg="white",bd=0,command=reset).place(x=10,y=300)
-    
+    Label(text="Message or encrypted text", font=("Calibri", 13)).place(x=10, y=10)
+    box = Text(font=("Arial", 12), wrap=WORD, bd=0)
+    box.place(x=10, y=40, width=355, height=100)
+    Label(text="Password (8+ characters)", font=("Calibri", 13)).place(x=10, y=150)
+    code = StringVar()
+    Entry(textvariable=code, show="*", bd=0, font=("Arial", 18)).place(x=10, y=180, width=355)
+    Button(text="ENCRYPT", bg="#ed3833", fg="white", bd=0,
+           command=lambda: run(encrypt_text)).place(x=10, y=230, width=170, height=38)
+    Button(text="DECRYPT", bg="#00bd56", fg="white", bd=0,
+           command=lambda: run(decrypt_text)).place(x=195, y=230, width=170, height=38)
+    Button(text="RESET", bg="#1089ff", fg="white", bd=0, command=reset).place(x=10, y=278, width=355, height=38)
+    Label(text="Result", font=("Calibri", 13)).place(x=10, y=326)
+    output = Text(font=("Arial", 12), wrap=WORD, bd=0)
+    output.place(x=10, y=354, width=355, height=140)
     screen.mainloop()
-
-main_screen()
-    
